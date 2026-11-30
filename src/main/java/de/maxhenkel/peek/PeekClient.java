@@ -1,12 +1,18 @@
 package de.maxhenkel.peek;
 
 import de.maxhenkel.peek.data.DataStore;
+import de.maxhenkel.peek.events.DecoratedPotRenderEvents;
 import de.maxhenkel.peek.events.HudEvents;
+import de.maxhenkel.peek.events.ShulkerRenderEvents;
 import de.maxhenkel.peek.interfaces.PeekPackRepository;
+import de.maxhenkel.peek.itemproperties.DecoratedPotItemConditionalItemModelProperty;
+import de.maxhenkel.peek.itemproperties.ShulkerItemConditionalItemModelProperty;
 import de.maxhenkel.peek.resourcepacks.PeekResourcePack;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 
 public class PeekClient implements ClientModInitializer {
@@ -24,6 +30,8 @@ public class PeekClient implements ClientModInitializer {
             DataStore.enderChestInventory = null;
         });
 
+        Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, ShulkerRenderEvents.SHULKER_ITEM_CONDITION, ShulkerItemConditionalItemModelProperty.MAP_CODEC);
+        Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, DecoratedPotRenderEvents.DECORATED_POT_ITEM_CONDITION, DecoratedPotItemConditionalItemModelProperty.MAP_CODEC);
     }
 
 }

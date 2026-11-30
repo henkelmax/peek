@@ -1,1 +1,1 @@
-- Added compatibility with Better Block Entities
+- Updated to 26.4

@@ -3,7 +3,7 @@ package de.maxhenkel.peek.mixin;
 import de.maxhenkel.peek.Peek;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -48,12 +48,12 @@ public abstract class ShulkerBoxBlockEntityMixin extends RandomizableContainerBl
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         if (!Peek.CONFIG.sendShulkerBoxDataToClient.get()) {
-            return super.getUpdateTag(provider);
+            return super.getUpdateTag(registries);
         }
         try (ProblemReporter.ScopedCollector scopedCollector = new ProblemReporter.ScopedCollector(problemPath(), Peek.LOGGER)) {
-            TagValueOutput tag = TagValueOutput.createWithContext(scopedCollector, provider);
+            TagValueOutput tag = TagValueOutput.createWithContext(scopedCollector, registries);
             saveAdditional(tag);
             if (tag.isEmpty()) {
                 // If the tag is empty, save container items again with an empty items list,so that the update packet is actually processed

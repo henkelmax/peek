@@ -3,7 +3,6 @@ package de.maxhenkel.peek.events;
 import de.maxhenkel.peek.Peek;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,7 +41,7 @@ public class HudEvents {
         HudElementRegistry.attachElementBefore(VanillaHudElements.MOB_EFFECTS, PEEK_HUD_LAYER, HudEvents::onRenderHud);
     }
 
-    private static void onRenderHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    private static void onRenderHud(GuiGraphicsExtractor graphics) {
         if (!Peek.CONFIG.showHud.get()) {
             return;
         }

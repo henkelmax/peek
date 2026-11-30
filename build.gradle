@@ -25,8 +25,8 @@ dependencies {
     }
     implementation "com.terraformersmc:modmenu:${modmenu_version}"
     compileOnly "net.edeenmc:bbe-fabric-api:${bbe_api_version}"
-    runtimeOnly "maven.modrinth:better-block-entities:${bbe_version}"
-    runtimeOnly "maven.modrinth:sodium:${sodium_version}-fabric"
+    //runtimeOnly "maven.modrinth:better-block-entities:${bbe_version}"
+    //runtimeOnly "maven.modrinth:sodium:${sodium_version}-fabric"
 }
 
 processResources {

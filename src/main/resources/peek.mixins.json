@@ -9,7 +9,6 @@
     "ClientBundleTooltipMixin",
     "ClientPlayNetworkHandlerMixin",
     "ClientTooltipComponentMixin",
-    "ConditionalItemModelPropertiesMixin",
     "DecoratedPotBlockEntityMixin",
     "DecoratedPotBlockMixin",
     "DecoratedPotRendererMixin",

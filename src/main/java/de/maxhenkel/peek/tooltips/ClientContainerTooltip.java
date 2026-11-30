@@ -3,8 +3,8 @@ package de.maxhenkel.peek.tooltips;
 import de.maxhenkel.peek.Peek;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.NonNullList;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -80,7 +80,7 @@ public class ClientContainerTooltip implements ClientTooltipComponent {
     }
 
     private void blit(GuiGraphicsExtractor guiGraphics, int i, int j, Texture texture) {
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE_LOCATION, i, j, (float) texture.x, (float) texture.y, texture.w, texture.h, TEXTURE_SIZE, TEXTURE_SIZE);
+        guiGraphics.blit(GuiPipeline.TEXTURED, TEXTURE_LOCATION, i, j, (float) texture.x, (float) texture.y, texture.w, texture.h, TEXTURE_SIZE, TEXTURE_SIZE);
     }
 
     enum Texture {

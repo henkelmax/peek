@@ -95,12 +95,23 @@ public class DecoratedPotRenderEvents {
      * Uses the wobble from {@link DecoratedPotRenderer#submit}.
      */
     private static void applyWobble(DecoratedPotRenderState state, PoseStack poseStack) {
-        if (state.wobbleProgress < 0F || state.wobbleProgress > 1F) {
+        if (state.wobbleStyle == null || state.wobbleProgress < 0F || state.wobbleProgress > 1F) {
             return;
         }
-        float rotation = Mth.sin(-state.wobbleProgress * 3F * Mth.PI) * 0.125F;
-        float damping = 1F - state.wobbleProgress;
-        poseStack.rotateAround(Axis.YP.rotation(rotation * damping), 0.5F, 0F, 0.5F);
+        switch (state.wobbleStyle) {
+            case POSITIVE:
+                float amplitude = 0.015625F;
+                float deltaTime = state.wobbleProgress * ((float) Math.PI * 2F);
+                float tiltX = 1.5F * (Mth.cos(deltaTime) + 0.5F) * Mth.sin(deltaTime / 2.0F);
+                poseStack.rotateAround(Axis.XP.rotation(tiltX * amplitude), 0.5F, 0F, 0.5F);
+                float tiltZ = Mth.sin(deltaTime);
+                poseStack.rotateAround(Axis.ZP.rotation(tiltZ * amplitude), 0.5F, 0F, 0.5F);
+                break;
+            case NEGATIVE:
+                float turnAngle = Mth.sin(state.wobbleProgress * 3F * (float) Math.PI) * 0.125F;
+                float linearDecayFactor = 1F - state.wobbleProgress;
+                poseStack.rotateAround(Axis.YP.rotation(turnAngle * linearDecayFactor), 0.5F, 0F, 0.5F);
+        }
     }
 
     private static final DataComponentType<Boolean> DECORATED_POT_ITEM_TYPE = DataComponentType.<Boolean>builder().persistent(Codec.BOOL).build();
