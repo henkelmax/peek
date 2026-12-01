@@ -1,1 +1,1 @@
-- Updated Belarusian (Cyrillic) translation
+- Updated Tatar translation
