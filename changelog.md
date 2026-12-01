@@ -1,1 +1,1 @@
-- Updated to 26.4
+- Updated Tatar translation
