@@ -1,1 +1,1 @@
-- Added compatibility with Better Block Entities
+- Fixed crash when reloading resources
