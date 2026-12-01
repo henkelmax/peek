@@ -1,1 +1,1 @@
-- Fixed crash when reloading resources
+- Updated Tatar translation
