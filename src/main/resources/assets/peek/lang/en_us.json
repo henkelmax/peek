@@ -22,6 +22,7 @@
   "tooltip.peek.sulfur_cube_archetype.minecraft.sticky": "Sticky",
   "tooltip.peek.sulfur_cube_archetype.minecraft.explosive": "Explosive",
   "tooltip.peek.sulfur_cube_archetype.minecraft.hot": "Hot",
+  "tooltip.peek.sulfur_cube_archetype.minecraft.cold": "Cold",
   "tooltip.peek.sulfur_cube_archetype_advanced.buoyant": "Buoyant",
   "tooltip.peek.sulfur_cube_archetype_advanced.contact_damage_range": "Contact Damage: %s-%s",
   "tooltip.peek.sulfur_cube_archetype_advanced.contact_damage": "Contact Damage: %s",
