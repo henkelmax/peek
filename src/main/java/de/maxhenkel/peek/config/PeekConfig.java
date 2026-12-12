@@ -172,7 +172,7 @@ public class PeekConfig {
                 "Which items to show first in a multi-item preview"
         );
         showShulkerBoxStatusBorders = builder.booleanEntry(
-                "show_shulker_box_status_borders",
+                "show_shulker_box_status_marks",
                 false,
                 "Shows a border for single-type and full shulker boxes"
         );

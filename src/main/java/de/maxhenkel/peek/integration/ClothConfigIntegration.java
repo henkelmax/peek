@@ -141,8 +141,8 @@ public class ClothConfigIntegration {
                 .build());
 
         shulkerBoxHints.addEntry(fromConfigEntry(entryBuilder,
-                Component.translatable("cloth_config.peek.show_shulker_box_status_borders"),
-                Component.translatable("cloth_config.peek.show_shulker_box_status_borders.description"),
+                Component.translatable("cloth_config.peek.show_shulker_box_status_marks"),
+                Component.translatable("cloth_config.peek.show_shulker_box_status_marks.description"),
                 Peek.CONFIG.showShulkerBoxStatusBorders
         ));
 
