@@ -31,8 +31,9 @@ public class ShulkerRenderEvents {
 
     public static final Identifier SHULKER_ITEM_CONDITION = Identifier.fromNamespaceAndPath(Peek.MODID, "shulker_item");
 
-    private static final Matrix4f[][] GRID_MATRICES = new Matrix4f[3][];
+    private static final Matrix4f[][] GRID_MATRICES = new Matrix4f[6][];
     private static final float SINGLE_ITEM_SCALE = 1F;
+    private static final float NAMED_ITEM_Y_SCALE = 0.75F;
     @Nullable
     private static ItemStackRenderState ironBlock;
     @Nullable
@@ -114,7 +115,7 @@ public class ShulkerRenderEvents {
         if (displayItems != null && displayItems.length > 0) {
             poseStack.pushPose();
             poseStack.rotateAround(Axis.YP.rotationDegrees(180F), 0F, 1F, 0F);
-            Matrix4f[] matrices = getGridMatrices(displayItems.length);
+            Matrix4f[] matrices = getGridMatrices(displayItems.length, label != null);
             for (int i = 0; i < displayItems.length; i++) {
                 ItemStackRenderState displayItem = displayItems[i];
                 if (displayItem == null || displayItem.isEmpty()) {
@@ -122,10 +123,6 @@ public class ShulkerRenderEvents {
                 }
                 poseStack.pushPose();
                 poseStack.last().pose().mul(matrices[i]);
-                if (label != null && displayItems.length == 1) {
-                    poseStack.translate(0F, 2F / 16F, 0F);
-                    poseStack.scale(12F / 16F, 12F / 16F, 12F / 16F);
-                }
                 float scale = itemScales != null && i < itemScales.length ? itemScales[i] : 1F;
                 poseStack.scale(scale, scale, scale);
                 displayItem.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
@@ -137,8 +134,8 @@ public class ShulkerRenderEvents {
         if (label != null) {
             poseStack.pushPose();
             if (displayItems != null && displayItems.length > 0) {
-                poseStack.translate(0F, -6F / 16F, 0F);
-            }
+                ;
+            }poseStack.translate(0F, -6F / 16F, 0F);
             int width = mc.font.width(label);
             float textScale = Math.min(0.8F / width, 0.02F);
             poseStack.scale(textScale, textScale, textScale);
@@ -151,16 +148,19 @@ public class ShulkerRenderEvents {
         poseStack.popPose();
     }
 
-    private static Matrix4f[] getGridMatrices(int count) {
+    private static Matrix4f[] getGridMatrices(int count, boolean named) {
         int index = count <= 1 ? 0 : count <= 4 ? 1 : 2;
-        Matrix4f[] matrices = GRID_MATRICES[index];
+        int cacheIndex = index + (named ? 3 : 0);
+        Matrix4f[] matrices = GRID_MATRICES[cacheIndex];
         if (matrices != null) {
             return matrices;
         }
         int size = index == 0 ? 1 : index == 1 ? 4 : 9;
         int dimension = index + 1;
         float spacing = 1F / dimension;
+        float verticalSpacing = named ? NAMED_ITEM_Y_SCALE / dimension : spacing;
         float offset = (dimension - 1) * spacing / 2F;
+        float verticalOffset = (dimension - 1) * verticalSpacing / 2F;
         matrices = new Matrix4f[size];
         for (int i = 0; i < size; i++) {
             int row = dimension - 1 - i / dimension;
@@ -171,10 +171,10 @@ public class ShulkerRenderEvents {
                 default -> 1.35F / dimension;
             };
             matrices[i] = new Matrix4f()
-                    .translate(column * spacing - offset, row * spacing - offset, 0F)
+                    .translate(column * spacing - offset, row * verticalSpacing - verticalOffset + (named ? 2F / 16F : 0F), 0F)
                     .scale(gridScale, gridScale, gridScale);
         }
-        GRID_MATRICES[index] = matrices;
+        GRID_MATRICES[cacheIndex] = matrices;
         return matrices;
     }
 
