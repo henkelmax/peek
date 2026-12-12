@@ -21,12 +21,22 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.phys.AABB;
+import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 public class ShulkerRenderEvents {
 
     public static final Identifier SHULKER_ITEM_CONDITION = Identifier.fromNamespaceAndPath(Peek.MODID, "shulker_item");
+
+    private static final Matrix4f[][] GRID_MATRICES = new Matrix4f[3][];
+    private static final float SINGLE_ITEM_SCALE = 1F;
+    @Nullable
+    private static ItemStackRenderState ironBlock;
+    @Nullable
+    private static ItemStackRenderState goldBlock;
 
     public static void onExtractShulkerBoxRenderState(ShulkerBoxBlockEntity shulkerBoxBlockEntity, ShulkerBoxRenderState shulkerBoxRenderState) {
         if (!(shulkerBoxRenderState instanceof PeekShulkerBoxRenderState peekShulkerBoxRenderState)) {
@@ -34,34 +44,51 @@ public class ShulkerRenderEvents {
         }
         if (!Peek.CONFIG.showShulkerBoxBlockHint.get()) {
             peekShulkerBoxRenderState.peek$setLabel(null);
-            peekShulkerBoxRenderState.peek$setDisplayItem(null);
+            peekShulkerBoxRenderState.peek$setDisplayItems(null);
+            peekShulkerBoxRenderState.peek$setFull(false);
+            peekShulkerBoxRenderState.peek$setSingleType(false);
+            peekShulkerBoxRenderState.peek$setItemScales(null);
             return;
         }
         ShulkerHintData shulkerHintData = ShulkerHintData.fromShulkerBox(shulkerBoxBlockEntity.getItems(), shulkerBoxBlockEntity.getCustomName());
         peekShulkerBoxRenderState.peek$setLabel(shulkerHintData.getLabelFormatted());
 
-        ItemStack displayItem = ShulkerRenderEvents.createShulkerRenderStack(shulkerHintData.getDisplayItem());
-        ItemStackRenderState itemStackRenderState = ItemRenderUtils.fromStack(shulkerBoxBlockEntity.getLevel(), shulkerBoxBlockEntity.getBlockPos(), displayItem);
-        peekShulkerBoxRenderState.peek$setDisplayItem(itemStackRenderState);
+        ItemStackRenderState[] displayItems = new ItemStackRenderState[shulkerHintData.getDisplayItems().size()];
+        float[] itemScales = new float[displayItems.length];
+        for (int i = 0; i < displayItems.length; i++) {
+            ItemStack item = createShulkerRenderStack(shulkerHintData.getDisplayItems().get(i));
+            displayItems[i] = ItemRenderUtils.fromStack(shulkerBoxBlockEntity.getLevel(), shulkerBoxBlockEntity.getBlockPos(), item);
+            itemScales[i] = getItemScale(displayItems[i]);
+        }
+        peekShulkerBoxRenderState.peek$setDisplayItems(displayItems);
+        peekShulkerBoxRenderState.peek$setItemScales(itemScales);
+        peekShulkerBoxRenderState.peek$setFull(shulkerHintData.isFull());
+        peekShulkerBoxRenderState.peek$setSingleType(shulkerHintData.isSingleType());
     }
 
     public static void onSubmitShulkerBoxLabel(ShulkerBoxRenderState shulkerBoxRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState) {
         if (!(shulkerBoxRenderState instanceof PeekShulkerBoxRenderState peekState)) {
             throw new IllegalStateException("ShulkerBoxRenderState is not a PeekShulkerBoxRenderState");
         }
-        onSubmitShulkerBoxLabel(shulkerBoxRenderState.direction, shulkerBoxRenderState.progress, peekState.peek$getDisplayItem(), peekState.peek$getLabel(), shulkerBoxRenderState.lightCoords, poseStack, submitNodeCollector);
+        onSubmitShulkerBoxLabel(shulkerBoxRenderState.direction, shulkerBoxRenderState.progress, peekState.peek$getDisplayItems(), peekState.peek$getItemScales(), peekState.peek$getLabel(), shulkerBoxRenderState.lightCoords, poseStack, submitNodeCollector, peekState.peek$isFull(), peekState.peek$isSingleType());
     }
 
     public static void submitShulkerBoxItemLabel(ShulkerHintData shulkerHintData, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light) {
-        ItemStackRenderState itemStackRenderState = ItemRenderUtils.fromStack(Minecraft.getInstance().level, null, createShulkerRenderStack(shulkerHintData.getDisplayItem()));
+        List<ItemStack> items = shulkerHintData.getDisplayItems();
+        ItemStackRenderState[] displayItems = new ItemStackRenderState[items.size()];
+        float[] itemScales = new float[displayItems.length];
+        for (int i = 0; i < items.size(); i++) {
+            displayItems[i] = ItemRenderUtils.fromStack(Minecraft.getInstance().level, null, createShulkerRenderStack(items.get(i)));
+            itemScales[i] = getItemScale(displayItems[i]);
+        }
         poseStack.pushPose();
         poseStack.translate(-0.5F, 1.5F, 0.5F);
         poseStack.rotateAround(Axis.XP.rotationDegrees(180F), 1F, 0F, 0F);
-        onSubmitShulkerBoxLabel(Direction.UP, 0F, itemStackRenderState, shulkerHintData.getLabelFormatted(), light, poseStack, submitNodeCollector);
+        onSubmitShulkerBoxLabel(Direction.UP, 0F, displayItems, itemScales, shulkerHintData.getLabelFormatted(), light, poseStack, submitNodeCollector, shulkerHintData.isFull(), shulkerHintData.isSingleType());
         poseStack.popPose();
     }
 
-    private static void onSubmitShulkerBoxLabel(Direction direction, float progress, @Nullable ItemStackRenderState displayItem, @Nullable FormattedCharSequence label, int lightCoords, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
+    private static void onSubmitShulkerBoxLabel(Direction direction, float progress, @Nullable ItemStackRenderState[] displayItems, @Nullable float[] itemScales, @Nullable FormattedCharSequence label, int lightCoords, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, boolean full, boolean singleType) {
         Minecraft mc = Minecraft.getInstance();
 
         poseStack.pushPose();
@@ -73,20 +100,43 @@ public class ShulkerRenderEvents {
 
         poseStack.rotateAround(Axis.XP.rotationDegrees(-90F), 1F, 0F, 0F);
 
-        if (displayItem != null) {
+        if (Peek.CONFIG.showShulkerBoxStatusBorders.get() && (full || singleType)) {
+            ItemStackRenderState border = getBorderState(mc, full);
+            if (border != null) {
+                poseStack.pushPose();
+                poseStack.rotateAround(Axis.YP.rotationDegrees(180F), 0F, 1F, 0F);
+                poseStack.scale(1.8F, 1.8F, 0.01F);
+                border.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
+                poseStack.popPose();
+            }
+        }
+
+        if (displayItems != null && displayItems.length > 0) {
             poseStack.pushPose();
             poseStack.rotateAround(Axis.YP.rotationDegrees(180F), 0F, 1F, 0F);
-            if (label != null) {
-                poseStack.translate(0F, 2F / 16F, 0F);
-                poseStack.scale(12F / 16F, 12F / 16F, 12F / 16F);
+            Matrix4f[] matrices = getGridMatrices(displayItems.length);
+            for (int i = 0; i < displayItems.length; i++) {
+                ItemStackRenderState displayItem = displayItems[i];
+                if (displayItem == null || displayItem.isEmpty()) {
+                    continue;
+                }
+                poseStack.pushPose();
+                poseStack.last().pose().mul(matrices[i]);
+                if (label != null && displayItems.length == 1) {
+                    poseStack.translate(0F, 2F / 16F, 0F);
+                    poseStack.scale(12F / 16F, 12F / 16F, 12F / 16F);
+                }
+                float scale = itemScales != null && i < itemScales.length ? itemScales[i] : 1F;
+                poseStack.scale(scale, scale, scale);
+                displayItem.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
+                poseStack.popPose();
             }
-            displayItem.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
 
         if (label != null) {
             poseStack.pushPose();
-            if (displayItem != null) {
+            if (displayItems != null && displayItems.length > 0) {
                 poseStack.translate(0F, -6F / 16F, 0F);
             }
             int width = mc.font.width(label);
@@ -99,6 +149,59 @@ public class ShulkerRenderEvents {
             poseStack.popPose();
         }
         poseStack.popPose();
+    }
+
+    private static Matrix4f[] getGridMatrices(int count) {
+        int index = count <= 1 ? 0 : count <= 4 ? 1 : 2;
+        Matrix4f[] matrices = GRID_MATRICES[index];
+        if (matrices != null) {
+            return matrices;
+        }
+        int size = index == 0 ? 1 : index == 1 ? 4 : 9;
+        int dimension = index + 1;
+        float spacing = 1F / dimension;
+        float offset = (dimension - 1) * spacing / 2F;
+        matrices = new Matrix4f[size];
+        for (int i = 0; i < size; i++) {
+            int row = dimension - 1 - i / dimension;
+            int column = dimension - 1 - i % dimension;
+            float gridScale = switch (index) {
+                case 0 -> SINGLE_ITEM_SCALE;
+                case 1 -> 1.2F / dimension;
+                default -> 1.35F / dimension;
+            };
+            matrices[i] = new Matrix4f()
+                    .translate(column * spacing - offset, row * spacing - offset, 0F)
+                    .scale(gridScale, gridScale, gridScale);
+        }
+        GRID_MATRICES[index] = matrices;
+        return matrices;
+    }
+
+    private static float getItemScale(ItemStackRenderState state) {
+        AABB box = state.getModelBoundingBox();
+        float extent = (float) Math.max(box.maxX - box.minX, box.maxZ - box.minZ);
+        if (extent <= 0F) {
+            return Peek.CONFIG.shulkerBoxItemScale.get().floatValue();
+        }
+        return Peek.CONFIG.shulkerBoxItemScale.get().floatValue() / extent;
+    }
+
+    @Nullable
+    private static ItemStackRenderState getBorderState(Minecraft minecraft, boolean full) {
+        if (minecraft.level == null) {
+            return null;
+        }
+        if (full) {
+            if (goldBlock == null) {
+                goldBlock = ItemRenderUtils.fromStack(minecraft.level, null, new ItemStack(net.minecraft.world.item.Items.GOLD_BLOCK));
+            }
+            return goldBlock;
+        }
+        if (ironBlock == null) {
+            ironBlock = ItemRenderUtils.fromStack(minecraft.level, null, new ItemStack(net.minecraft.world.item.Items.IRON_BLOCK));
+        }
+        return ironBlock;
     }
 
     private static final DataComponentType<Boolean> SHULKER_ITEM_TYPE = DataComponentType.<Boolean>builder().persistent(Codec.BOOL).build();

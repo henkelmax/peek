@@ -1,6 +1,7 @@
 package de.maxhenkel.peek;
 
 import de.maxhenkel.peek.data.DataStore;
+import de.maxhenkel.peek.data.ShulkerBoxCache;
 import de.maxhenkel.peek.events.DecoratedPotRenderEvents;
 import de.maxhenkel.peek.events.HudEvents;
 import de.maxhenkel.peek.events.ShulkerRenderEvents;
@@ -28,6 +29,11 @@ public class PeekClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             DataStore.enderChestInventory = null;
+            ShulkerBoxCache.load(ShulkerBoxCache.getWorldId(handler.getServerData()));
+        });
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ShulkerBoxCache.save();
         });
 
         Registry.register(BuiltInClientRegistries.CONDITIONAL_ITEM_MODEL_PROPERTY_TYPE, ShulkerRenderEvents.SHULKER_ITEM_CONDITION, ShulkerItemConditionalItemModelProperty.MAP_CODEC);

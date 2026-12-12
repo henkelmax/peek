@@ -17,7 +17,14 @@ public class ShulkerBoxRenderStateMixin implements PeekShulkerBoxRenderState {
     private FormattedCharSequence label;
     @Unique
     @Nullable
-    private ItemStackRenderState displayItem;
+    private ItemStackRenderState[] displayItems;
+    @Unique
+    private boolean full;
+    @Unique
+    private boolean singleType;
+    @Unique
+    @Nullable
+    private float[] itemScales;
 
     @Nullable
     @Override
@@ -32,12 +39,43 @@ public class ShulkerBoxRenderStateMixin implements PeekShulkerBoxRenderState {
 
     @Nullable
     @Override
-    public ItemStackRenderState peek$getDisplayItem() {
-        return displayItem;
+    public ItemStackRenderState[] peek$getDisplayItems() {
+        return displayItems;
     }
 
     @Override
-    public void peek$setDisplayItem(@Nullable ItemStackRenderState displayItem) {
-        this.displayItem = displayItem;
+    public void peek$setDisplayItems(@Nullable ItemStackRenderState[] displayItems) {
+        this.displayItems = displayItems;
+    }
+
+    @Override
+    public boolean peek$isFull() {
+        return full;
+    }
+
+    @Override
+    public void peek$setFull(boolean full) {
+        this.full = full;
+    }
+
+    @Override
+    public boolean peek$isSingleType() {
+        return singleType;
+    }
+
+    @Override
+    public void peek$setSingleType(boolean singleType) {
+        this.singleType = singleType;
+    }
+
+    @Nullable
+    @Override
+    public float[] peek$getItemScales() {
+        return itemScales;
+    }
+
+    @Override
+    public void peek$setItemScales(@Nullable float[] itemScales) {
+        this.itemScales = itemScales;
     }
 }

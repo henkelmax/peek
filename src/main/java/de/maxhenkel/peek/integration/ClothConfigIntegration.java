@@ -112,21 +112,56 @@ public class ClothConfigIntegration {
         ));
 
         shulkerBoxHints.addEntry(entryBuilder
-                .startEnumSelector(Component.translatable("cloth_config.peek.shulker_box_item_display_type"), PeekConfig.ShulkerItemDisplayType.class, Peek.CONFIG.shulkerBoxItemDisplayType.get())
-                .setTooltip(Component.translatable("cloth_config.peek.shulker_box_item_display_type.description"))
-                .setDefaultValue(() -> Peek.CONFIG.shulkerBoxItemDisplayType.getDefault())
-                .setSaveConsumer(d -> Peek.CONFIG.shulkerBoxItemDisplayType.set(d).save())
-                .setEnumNameProvider(v -> ((PeekConfig.ShulkerItemDisplayType) v).getName())
-                .setTooltipSupplier(shulkerItemDisplayType -> Optional.of(new Component[]{
-                        Component.translatable("cloth_config.peek.shulker_box_item_display_type.description"),
-                        Component.translatable("cloth_config.peek.shulker_box_item_display_type.selected", shulkerItemDisplayType.getName().copy().withStyle(ChatFormatting.GREEN), shulkerItemDisplayType.getDescription().copy().withStyle(ChatFormatting.GREEN)),
+                .startEnumSelector(Component.translatable("cloth_config.peek.shulker_box_preview"), PeekConfig.ShulkerPreviewMode.class, Peek.CONFIG.getShulkerPreviewMode())
+                .setTooltip(Component.translatable("cloth_config.peek.shulker_box_preview.description"))
+                .setDefaultValue(() -> PeekConfig.ShulkerPreviewMode.SINGLE_TYPE)
+                .setSaveConsumer(value -> Peek.CONFIG.setShulkerPreviewMode(value))
+                .setEnumNameProvider(value -> ((PeekConfig.ShulkerPreviewMode) value).getName())
+                .setTooltipSupplier(value -> Optional.of(new Component[]{
+                        Component.translatable("cloth_config.peek.shulker_box_preview.description"),
+                        Component.translatable("cloth_config.peek.shulker_box_preview.selected", value.getName().copy().withStyle(ChatFormatting.GREEN), value.getDescription().copy().withStyle(ChatFormatting.GREEN))
                 }))
                 .build());
+
+        shulkerBoxHints.addEntry(entryBuilder
+                .startEnumSelector(Component.translatable("cloth_config.peek.shulker_box_item_order"), PeekConfig.ShulkerItemOrder.class, Peek.CONFIG.getShulkerItemOrder())
+                .setTooltip(Component.translatable("cloth_config.peek.shulker_box_item_order.description"))
+                .setDefaultValue(() -> Peek.CONFIG.shulkerBoxItemOrder.getDefault())
+                .setSaveConsumer(value -> {
+                    Peek.CONFIG.shulkerBoxItemOrder.set(value).save();
+                    if (Peek.CONFIG.getShulkerPreviewMode() == PeekConfig.ShulkerPreviewMode.ONE || Peek.CONFIG.getShulkerPreviewMode() == PeekConfig.ShulkerPreviewMode.FOUR || Peek.CONFIG.getShulkerPreviewMode() == PeekConfig.ShulkerPreviewMode.NINE) {
+                        Peek.CONFIG.shulkerBoxItemDisplayType.set(value == PeekConfig.ShulkerItemOrder.AMOUNT ? PeekConfig.ShulkerItemDisplayType.BULK : PeekConfig.ShulkerItemDisplayType.FIRST_ITEM).save();
+                    }
+                })
+                .setEnumNameProvider(value -> ((PeekConfig.ShulkerItemOrder) value).getName())
+                .setTooltipSupplier(value -> Optional.of(new Component[]{
+                        Component.translatable("cloth_config.peek.shulker_box_item_order.description"),
+                        Component.translatable("cloth_config.peek.shulker_box_item_order.selected", value.getName().copy().withStyle(ChatFormatting.GREEN), value.getDescription().copy().withStyle(ChatFormatting.GREEN)),
+                }))
+                .build());
+
+        shulkerBoxHints.addEntry(fromConfigEntry(entryBuilder,
+                Component.translatable("cloth_config.peek.show_shulker_box_status_borders"),
+                Component.translatable("cloth_config.peek.show_shulker_box_status_borders.description"),
+                Peek.CONFIG.showShulkerBoxStatusBorders
+        ));
+
+        shulkerBoxHints.addEntry(fromConfigEntry(entryBuilder,
+                Component.translatable("cloth_config.peek.shulker_box_item_scale"),
+                Component.translatable("cloth_config.peek.shulker_box_item_scale.description"),
+                Peek.CONFIG.shulkerBoxItemScale
+        ));
 
         shulkerBoxHints.addEntry(fromConfigEntry(entryBuilder,
                 Component.translatable("cloth_config.peek.show_shulker_box_labels"),
                 Component.translatable("cloth_config.peek.show_shulker_box_labels.description"),
                 Peek.CONFIG.showShulkerBoxLabels
+        ));
+
+        shulkerBoxHints.addEntry(fromConfigEntry(entryBuilder,
+                Component.translatable("cloth_config.peek.cache_shulker_boxes"),
+                Component.translatable("cloth_config.peek.cache_shulker_boxes.description"),
+                Peek.CONFIG.cacheShulkerBoxes
         ));
 
         ConfigCategory decoratedPotHints = builder.getOrCreateCategory(Component.translatable("cloth_config.peek.category.decorated_pot_hints"));

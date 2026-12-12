@@ -13,8 +13,21 @@ public interface PeekShulkerBoxRenderState {
     void peek$setLabel(@Nullable FormattedCharSequence label);
 
     @Nullable
-    ItemStackRenderState peek$getDisplayItem();
+    ItemStackRenderState[] peek$getDisplayItems();
 
-    void peek$setDisplayItem(@Nullable ItemStackRenderState displayItem);
+    void peek$setDisplayItems(@Nullable ItemStackRenderState[] displayItems);
+
+    boolean peek$isFull();
+
+    void peek$setFull(boolean full);
+
+    boolean peek$isSingleType();
+
+    void peek$setSingleType(boolean singleType);
+
+    @Nullable
+    float[] peek$getItemScales();
+
+    void peek$setItemScales(@Nullable float[] itemScales);
 
 }

@@ -25,12 +25,18 @@ public class PeekConfig {
     public final ConfigEntry<Boolean> peekEnderChests;
     public final ConfigEntry<Boolean> peekSulfurCubeArchetype;
 
+    public final ConfigEntry<Boolean> cacheShulkerBoxes;
+
     public final ConfigEntry<Boolean> showShulkerBoxItemHint;
     public final ConfigEntry<Boolean> showShulkerBoxBlockHint;
     public final ConfigEntry<Boolean> showShulkerBoxLabels;
     public final ConfigEntry<Boolean> useShulkerBoxDataStrings;
     public final ConfigEntry<Boolean> useShulkerBoxItemNames;
     public final ConfigEntry<ShulkerItemDisplayType> shulkerBoxItemDisplayType;
+    public final ConfigEntry<ShulkerItemOrder> shulkerBoxItemOrder;
+    public final ConfigEntry<ShulkerBoxDisplayMode> shulkerBoxDisplayMode;
+    public final ConfigEntry<Boolean> showShulkerBoxStatusBorders;
+    public final ConfigEntry<Double> shulkerBoxItemScale;
     public final ConfigEntry<Boolean> hideShulkerBoxDataStrings;
     public final ConfigEntry<Boolean> sendShulkerBoxDataToClient;
 
@@ -111,6 +117,12 @@ public class PeekConfig {
                 "Also shows all information about the archetype when advanced tooltips are enabled"
         );
 
+        cacheShulkerBoxes = builder.booleanEntry(
+                "cache_shulker_boxes",
+                true,
+                "Keeps contents of seen shulker boxes between sessions"
+        );
+
         showShulkerBoxItemHint = builder.booleanEntry(
                 "show_shulker_box_item_hint",
                 true,
@@ -141,13 +153,35 @@ public class PeekConfig {
         shulkerBoxItemDisplayType = builder.enumEntry(
                 "shulker_box_item_display_type",
                 ShulkerItemDisplayType.SINGLE_TYPE,
-                "How the mod should determine which item to show on the shulker box lid",
+                "How the mod should choose items for the shulker box lid",
                 "This gets overridden if you are using data strings or item names",
                 "Possible values:",
                 "NONE: Don't show any item",
-                "SINGLE_TYPE: If the shulker box only contains one type of item, show that item",
-                "BULK: Show the item thats most common in the shulker box",
-                "FIRST_ITEM: Show the first item in the shulker box"
+                "SINGLE_TYPE: Show an item only when the box contains one type",
+                "BULK: Show the most common item types",
+                "FIRST_ITEM: Show the first different item types"
+        );
+        shulkerBoxDisplayMode = builder.enumEntry(
+                "shulker_box_display_mode",
+                ShulkerBoxDisplayMode.ONE,
+                "Maximum number of items to show on shulker boxes"
+        );
+        shulkerBoxItemOrder = builder.enumEntry(
+                "shulker_box_item_order",
+                ShulkerItemOrder.SLOT_ORDER,
+                "Which items to show first in a multi-item preview"
+        );
+        showShulkerBoxStatusBorders = builder.booleanEntry(
+                "show_shulker_box_status_borders",
+                false,
+                "Shows a border for single-type and full shulker boxes"
+        );
+        shulkerBoxItemScale = builder.doubleEntry(
+                "shulker_box_item_scale",
+                0.5D,
+                0.1D,
+                0.7D,
+                "Scale of items shown on shulker boxes"
         );
         hideShulkerBoxDataStrings = builder.booleanEntry(
                 "hide_shulker_box_data_strings",
@@ -227,7 +261,9 @@ public class PeekConfig {
         NONE("none"),
         SINGLE_TYPE("single_type"),
         BULK("bulk"),
-        FIRST_ITEM("first_item");
+        FIRST_ITEM("first_item"),
+        MOST_COMMON("most_common"),
+        FIRST_TYPES("first_types");
 
         private final Component name;
         private final Component description;
@@ -245,6 +281,141 @@ public class PeekConfig {
         public Component getDescription() {
             return description;
         }
+    }
+
+    public static enum ShulkerItemOrder {
+        SLOT_ORDER("slot_order"),
+        AMOUNT("amount");
+
+        private final Component name;
+        private final Component description;
+
+        ShulkerItemOrder(String id) {
+            String key = "cloth_config.peek.shulker_box_item_order." + id;
+            name = Component.translatable(key);
+            description = Component.translatable(key + ".description");
+        }
+
+        public Component getName() {
+            return name;
+        }
+
+        public Component getDescription() {
+            return description;
+        }
+    }
+
+    public static enum ShulkerBoxDisplayMode {
+        ONE("1x1"),
+        FOUR("2x2"),
+        NINE("3x3"),
+        AUTO("auto");
+
+        private final String id;
+        private final Component name;
+        private final Component description;
+
+        ShulkerBoxDisplayMode(String id) {
+            this.id = id;
+            String key = "cloth_config.peek.shulker_box_display_mode." + id.replace('x', '_');
+            name = Component.translatable(key);
+            description = Component.translatable(key + ".description");
+        }
+
+        public Component getName() {
+            return name;
+        }
+
+        public Component getDescription() {
+            return description;
+        }
+
+        @Override
+        public String toString() {
+            return id;
+        }
+    }
+
+    public static enum ShulkerPreviewMode {
+        OFF("off"),
+        SINGLE_TYPE("single_type"),
+        ONE("1x1"),
+        FOUR("2x2"),
+        NINE("3x3");
+
+        private final String id;
+        private final Component name;
+        private final Component description;
+
+        ShulkerPreviewMode(String id) {
+            this.id = id;
+            String key = "cloth_config.peek.shulker_box_preview." + id.replace('x', '_');
+            name = Component.translatable(key);
+            description = Component.translatable(key + ".description");
+        }
+
+        public Component getName() {
+            return name;
+        }
+
+        public Component getDescription() {
+            return description;
+        }
+
+        @Override
+        public String toString() {
+            return id;
+        }
+    }
+
+    public ShulkerPreviewMode getShulkerPreviewMode() {
+        return switch (shulkerBoxItemDisplayType.get()) {
+            case NONE -> ShulkerPreviewMode.OFF;
+            case SINGLE_TYPE -> switch (shulkerBoxDisplayMode.get()) {
+                case ONE -> ShulkerPreviewMode.SINGLE_TYPE;
+                case FOUR -> ShulkerPreviewMode.FOUR;
+                case NINE, AUTO -> ShulkerPreviewMode.NINE;
+            };
+            case BULK, MOST_COMMON, FIRST_ITEM, FIRST_TYPES -> switch (shulkerBoxDisplayMode.get()) {
+                case ONE -> ShulkerPreviewMode.ONE;
+                case FOUR -> ShulkerPreviewMode.FOUR;
+                case NINE, AUTO -> ShulkerPreviewMode.NINE;
+            };
+        };
+    }
+
+    public void setShulkerPreviewMode(ShulkerPreviewMode mode) {
+        switch (mode) {
+            case OFF -> {
+                shulkerBoxDisplayMode.set(ShulkerBoxDisplayMode.ONE);
+                shulkerBoxItemDisplayType.set(ShulkerItemDisplayType.NONE);
+            }
+            case SINGLE_TYPE -> {
+                shulkerBoxDisplayMode.set(ShulkerBoxDisplayMode.ONE);
+                shulkerBoxItemDisplayType.set(ShulkerItemDisplayType.SINGLE_TYPE);
+            }
+            case ONE, FOUR, NINE -> {
+                shulkerBoxDisplayMode.set(switch (mode) {
+                    case ONE -> ShulkerBoxDisplayMode.ONE;
+                    case FOUR -> ShulkerBoxDisplayMode.FOUR;
+                    case NINE -> ShulkerBoxDisplayMode.NINE;
+                    default -> ShulkerBoxDisplayMode.ONE;
+                });
+                if (shulkerBoxItemDisplayType.get() == ShulkerItemDisplayType.NONE || shulkerBoxItemDisplayType.get() == ShulkerItemDisplayType.SINGLE_TYPE) {
+                    shulkerBoxItemDisplayType.set(shulkerBoxItemOrder.get() == ShulkerItemOrder.AMOUNT ? ShulkerItemDisplayType.BULK : ShulkerItemDisplayType.FIRST_ITEM);
+                }
+            }
+        }
+        shulkerBoxItemDisplayType.save();
+        shulkerBoxDisplayMode.save();
+    }
+
+    public ShulkerItemOrder getShulkerItemOrder() {
+        return switch (shulkerBoxItemDisplayType.get()) {
+            case BULK, MOST_COMMON -> ShulkerItemOrder.AMOUNT;
+            case FIRST_ITEM, FIRST_TYPES -> ShulkerItemOrder.SLOT_ORDER;
+            default -> shulkerBoxItemOrder.get();
+        };
     }
 
 }
