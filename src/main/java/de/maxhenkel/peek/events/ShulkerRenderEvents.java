@@ -34,6 +34,7 @@ public class ShulkerRenderEvents {
     private static final Matrix4f[][] GRID_MATRICES = new Matrix4f[6][];
     private static final float SINGLE_ITEM_SCALE = 1F;
     private static final float NAMED_ITEM_Y_SCALE = 0.75F;
+    private static final float FLAT_MODEL_SCALE = 2F;
     @Nullable
     private static ItemStackRenderState ironBlock;
     @Nullable
@@ -59,7 +60,7 @@ public class ShulkerRenderEvents {
         for (int i = 0; i < displayItems.length; i++) {
             ItemStack item = createShulkerRenderStack(shulkerHintData.getDisplayItems().get(i));
             displayItems[i] = ItemRenderUtils.fromStack(shulkerBoxBlockEntity.getLevel(), shulkerBoxBlockEntity.getBlockPos(), item);
-            itemScales[i] = getItemScale(displayItems[i]);
+            itemScales[i] = getItemScale(displayItems[i], displayItems.length == 1);
         }
         peekShulkerBoxRenderState.peek$setDisplayItems(displayItems);
         peekShulkerBoxRenderState.peek$setItemScales(itemScales);
@@ -80,7 +81,7 @@ public class ShulkerRenderEvents {
         float[] itemScales = new float[displayItems.length];
         for (int i = 0; i < items.size(); i++) {
             displayItems[i] = ItemRenderUtils.fromStack(Minecraft.getInstance().level, null, createShulkerRenderStack(items.get(i)));
-            itemScales[i] = getItemScale(displayItems[i]);
+            itemScales[i] = getItemScale(displayItems[i], displayItems.length == 1);
         }
         poseStack.pushPose();
         poseStack.translate(-0.5F, 1.5F, 0.5F);
@@ -133,9 +134,7 @@ public class ShulkerRenderEvents {
 
         if (label != null) {
             poseStack.pushPose();
-            if (displayItems != null && displayItems.length > 0) {
-                ;
-            }poseStack.translate(0F, -6F / 16F, 0F);
+            poseStack.translate(0F, -6F / 16F, 0F);
             int width = mc.font.width(label);
             float textScale = Math.min(0.8F / width, 0.02F);
             poseStack.scale(textScale, textScale, textScale);
@@ -178,13 +177,23 @@ public class ShulkerRenderEvents {
         return matrices;
     }
 
-    private static float getItemScale(ItemStackRenderState state) {
+    private static float getItemScale(ItemStackRenderState state, boolean singleItemLayout) {
         AABB box = state.getModelBoundingBox();
-        float extent = (float) Math.max(box.maxX - box.minX, box.maxZ - box.minZ);
+        float x = (float) (box.maxX - box.minX);
+        float y = (float) (box.maxY - box.minY);
+        float z = (float) (box.maxZ - box.minZ);
+        float extent = Math.max(x, z);
         if (extent <= 0F) {
             return Peek.CONFIG.shulkerBoxItemScale.get().floatValue();
         }
-        return Peek.CONFIG.shulkerBoxItemScale.get().floatValue() / extent;
+        float scale = Peek.CONFIG.shulkerBoxItemScale.get().floatValue() / extent;
+        float smallest = Math.min(x, Math.min(y, z));
+        float largest = Math.max(x, Math.max(y, z));
+        float middle = x + y + z - smallest - largest;
+        if (singleItemLayout && smallest < largest * 0.1F && middle > largest * 0.5F) {
+            return scale * FLAT_MODEL_SCALE;
+        }
+        return scale;
     }
 
     @Nullable
