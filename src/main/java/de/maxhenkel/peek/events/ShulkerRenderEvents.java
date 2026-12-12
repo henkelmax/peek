@@ -35,6 +35,7 @@ public class ShulkerRenderEvents {
     private static final float SINGLE_ITEM_SCALE = 1F;
     private static final float NAMED_ITEM_Y_SCALE = 0.75F;
     private static final float FLAT_MODEL_SCALE = 2F;
+    private static final float STATUS_LABEL_OFFSET = 0.02F;
     @Nullable
     private static ItemStackRenderState ironBlock;
     @Nullable
@@ -102,9 +103,11 @@ public class ShulkerRenderEvents {
 
         poseStack.rotateAround(Axis.XP.rotationDegrees(-90F), 1F, 0F, 0F);
 
+        boolean hasStatusMark = false;
         if (Peek.CONFIG.showShulkerBoxStatusBorders.get() && (full || singleType)) {
             ItemStackRenderState border = getBorderState(mc, full);
             if (border != null) {
+                hasStatusMark = true;
                 poseStack.pushPose();
                 poseStack.rotateAround(Axis.YP.rotationDegrees(180F), 0F, 1F, 0F);
                 poseStack.scale(1.8F, 1.8F, 0.01F);
@@ -140,7 +143,8 @@ public class ShulkerRenderEvents {
             poseStack.scale(textScale, textScale, textScale);
             poseStack.translate(0F, mc.font.lineHeight / 2F, 0F);
             poseStack.rotateAround(Axis.XP.rotationDegrees(180F), 1F, 0F, 0F);
-            poseStack.translate(0F, 0F, -0.05F);
+            float textDepth = 0.05F + (hasStatusMark ? STATUS_LABEL_OFFSET / textScale : 0F);
+            poseStack.translate(0F, 0F, -textDepth);
             submitNodeCollector.submitText(poseStack, -width / 2F, 0F, label, false, Font.DisplayMode.POLYGON_OFFSET, lightCoords, 0xFFFFFFFF, 0x00000000, 0xFF000000);
             poseStack.popPose();
         }
