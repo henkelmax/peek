@@ -153,7 +153,8 @@ public class ShulkerRenderEvents {
 
     private static Matrix4f[] getGridMatrices(int count, boolean named) {
         int index = count <= 1 ? 0 : count <= 4 ? 1 : 2;
-        int cacheIndex = index + (named ? 3 : 0);
+        boolean compact = named && index > 0;
+        int cacheIndex = index + (compact ? 3 : 0);
         Matrix4f[] matrices = GRID_MATRICES[cacheIndex];
         if (matrices != null) {
             return matrices;
@@ -161,7 +162,7 @@ public class ShulkerRenderEvents {
         int size = index == 0 ? 1 : index == 1 ? 4 : 9;
         int dimension = index + 1;
         float spacing = 1F / dimension;
-        float verticalSpacing = named ? NAMED_ITEM_Y_SCALE / dimension : spacing;
+        float verticalSpacing = compact ? NAMED_ITEM_Y_SCALE / dimension : spacing;
         float offset = (dimension - 1) * spacing / 2F;
         float verticalOffset = (dimension - 1) * verticalSpacing / 2F;
         matrices = new Matrix4f[size];
@@ -174,7 +175,7 @@ public class ShulkerRenderEvents {
                 default -> 1.35F / dimension;
             };
             matrices[i] = new Matrix4f()
-                    .translate(column * spacing - offset, row * verticalSpacing - verticalOffset + (named ? 2F / 16F : 0F), 0F)
+                    .translate(column * spacing - offset, row * verticalSpacing - verticalOffset + (compact ? 2F / 16F : 0F), 0F)
                     .scale(gridScale, gridScale, gridScale);
         }
         GRID_MATRICES[cacheIndex] = matrices;
